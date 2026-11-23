@@ -1,0 +1,44 @@
+Inkling 2 Mini — Single DGX Spark Recipe
+Copyright 2026 Roopak Nijhara
+
+This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository includes modified derivative files in `patches/` originating
+from SGLang (https://github.com/sgl-project/sglang), Copyright SGLang Authors,
+licensed under the Apache License, Version 2.0. Specifically, the following
+files are modified from `lmsysorg/sglang:inkling-2-mini`
+(`sha256:efac853b46811ccb760545b7b29e7119bdf907537ccf6e863fac3011fe8b98de`):
+
+  1. `patches/inkling2_mtp.py`
+     Upstream: `python/sglang/srt/models/inkling2_mtp.py`
+     Changes: Relaxed DSpark block-size guard to `[2, 8]` and added optional
+     draft-only W4A16 NVFP4 linear/head quantization (`SGLANG_INKLING2_NVFP4_DRAFT=1`)
+     using FlashInfer CuTe-DSL (`mm_bf16_fp4`) for decode (`M <= 256`).
+
+  2. `patches/inkling2_grouped_sm120.py`
+     Upstream: `python/sglang/kernels/ops/gemm/inkling2_grouped_sm120.py`
+     Changes: Set `tile_k = 256` (from `128`) for `tokens <= 128` on GB10 (48 SMs).
+
+  3. `patches/inkling2_route.py`
+     Upstream: `python/sglang/kernels/ops/moe/inkling2_route.py`
+     Changes: Added SM120-specific `_route_metadata_sm120` / `route_metadata_sm120`
+     stripping dead SM100 schedule/barrier work for small routed batches.
+
+  4. `patches/inkling2_moe_kernel.py`
+     Upstream: `python/sglang/kernels/ops/moe/inkling2_moe.py`
+     Changes: Added direct `out_dtype` store (`BLOCK=256` for BF16) to
+     `routed_partial` to avoid an extra FP32 -> BF16 cast pass.
+
+  5. `patches/inkling2_moe.py`
+     Upstream: `python/sglang/srt/models/inkling_common/inkling2_moe.py`
+     Changes: Wired `route_metadata_sm120` and `routed_partial(..., out_dtype=x.dtype)`.
+
+Third-party projects & prior work referenced or used at runtime:
+  - Thinking Machines Lab — `thinkingmachines/Inkling-2-Mini` model & DSpark speculator
+    https://huggingface.co/thinkingmachines/Inkling-2-Mini
+  - SGLang (LMSYS) — Inkling-2-Mini DGX Spark cookbook & serving engine (Apache-2.0)
+    https://docs.sglang.io/cookbook/autoregressive/ThinkingMachines/Inkling-2-Mini
+  - FlashInfer — CuTe-DSL NVFP4 GEMM kernels (Apache-2.0)
+    https://github.com/flashinfer-ai/flashinfer
+  - OpenAI Triton — JIT GPU kernels (MIT)
+    https://github.com/triton-lang/triton
