@@ -33,9 +33,41 @@ files are modified from `lmsysorg/sglang:inkling-2-mini`
      Upstream: `python/sglang/srt/models/inkling_common/inkling2_moe.py`
      Changes: Wired `route_metadata_sm120` and `routed_partial(..., out_dtype=x.dtype)`.
 
+  6. `patches/inkling2_model.py`
+     Upstream: `python/sglang/srt/models/inkling2.py`
+     Changes: Added `set_dflash_layers_to_capture` and `get_dflash_valid_vocab_size`
+     (adapted from Inco AI's `incoai/Inkling-2-Mini-DFlash2/sglang_inkling_dflash2.py`).
+
+  7. `patches/inkling2_config.py`
+     Upstream: `python/sglang/srt/configs/inkling2.py`
+     Changes: Added `resolve_dflash_capture_layers` (from `sglang_inkling_dflash2.py`).
+
+  8. `patches/spec_aux_hidden_state.py`
+     Upstream: `python/sglang/srt/model_executor/model_runner_components/spec_aux_hidden_state.py`
+     Changes: Delegated DFlash capture layer resolution to `hf_text_config` when present
+     (from `sglang_inkling_dflash2.py`).
+
+  9. `patches/dflash.py`
+     Upstream: `python/sglang/srt/models/dflash.py`
+     Changes: Added Inkling2 `selector_softcap_mode` and `valid_vocab_size` handling
+     (from `sglang_inkling_dflash2.py`), plus optional draft-only W4A16 NVFP4
+     quantization (`SGLANG_INKLING2_NVFP4_DRAFT=1`) via FlashInfer CuTe-DSL
+     (`mm_bf16_fp4`) for decode (`M <= 256`) across the draft candidate `lm_head`,
+     `fc`, `kv_proj_only`, and draft layer linears.
+
+  10. `patches/dflash_worker_v2.py`
+      Upstream: `python/sglang/srt/speculative/dflash_worker_v2.py`
+      Changes: Wired target `valid_vocab_size` to `DFlash2DraftModel` (from
+      `sglang_inkling_dflash2.py`) and called `prepare_nvfp4_lm_head` before CUDA
+      graph capture when `SGLANG_INKLING2_NVFP4_DRAFT=1`.
+
 Third-party projects & prior work referenced or used at runtime:
   - Thinking Machines Lab — `thinkingmachines/Inkling-2-Mini` model & DSpark speculator
     https://huggingface.co/thinkingmachines/Inkling-2-Mini
+  - Inco AI — `incoai/Inkling-2-Mini-DFlash2` draft model & SGLang integration (Apache-2.0)
+    https://huggingface.co/incoai/Inkling-2-Mini-DFlash2
+  - Mia's AI Lab — `Inkling-2-Mini-DGX-Spark-TensorFold` (Apache-2.0)
+    https://github.com/MiaAI-Lab/Inkling-2-Mini-DGX-Spark-TensorFold
   - SGLang (LMSYS) — Inkling-2-Mini DGX Spark cookbook & serving engine (Apache-2.0)
     https://docs.sglang.io/cookbook/autoregressive/ThinkingMachines/Inkling-2-Mini
   - FlashInfer — CuTe-DSL NVFP4 GEMM kernels (Apache-2.0)
